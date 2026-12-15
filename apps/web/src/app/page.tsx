@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Activity, AlertCircle, RotateCcw, Shield } from "lucide-react";
+import { FramePlayer } from "@/components/FramePlayer";
+import { NarrativeTimeline } from "@/components/NarrativeTimeline";
+import { UploadZone } from "@/components/UploadZone";
+import { VerdictPanel } from "@/components/VerdictPanel";
+import { analyzeMedia, fetchHealth, fetchRules } from "@/lib/api";
+import type {
+  AIProvider,
+  AnalysisResponse,
+  HealthResponse,
+  LeagueProfileId,
+  RulesPayload,
+} from "@/lib/types";
+
+const FALLBACK_PROFILES = [
+  {
+    id: "UEFA_FIFA_SAOT" as LeagueProfileId,
+    name: "UEFA / FIFA (SAOT Estándar)",
+    technology: "SAOT",
+    tolerance_cm: 0,
+    description: "Medición al milímetro sin banda de tolerancia adicional.",
+  },
+  {
+    id: "PREMIER_LEAGUE_SAOT" as LeagueProfileId,
+    name: "Premier League (SAOT + Tolerancia ~5 cm)",
+    technology: "SAOT + Thicker Lines",
+    tolerance_cm: 5,
+    description: "Protocolo vigente con banda de tolerancia ~5 cm a favor del atacante.",
+  },
+  {
+    id: "LALIGA_SAOT" as LeagueProfileId,
+    name: "LaLiga (SAOT Estándar)",
+    technology: "SAOT",
+    tolerance_cm: 0,
+    description: "Aplicación estricta de la Regla 11 IFAB mediante SAOT.",
+  },
+  {
+    id: "IFAB_STANDARD" as LeagueProfileId,
+    name: "IFAB Estándar (VAR Tradicional)",
+    technology: "VAR 2D",
+    tolerance_cm: 0,
+    description: "Aplicación directa de la Regla 11 IFAB sin calibración SAOT.",
+  },
+];
+
+export default function HomePage() {
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [rules, setRules] = useState<RulesPayload | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+  const [currentFrame, setCurrentFrame] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchHealth().then(setHealth).catch(() => setHealth(null));
+    fetchRules().then(setRules).catch(() => setRules(null));
+  }, []);
+
+  const handleAnalyze = async (params: {
+    file: File;
+    leagueProfile: LeagueProfileId;
+    provider: AIProvider;
+    userNotes: string;
+  }) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await analyzeMedia(params);
+      setAnalysis(result);
+      setCurrentFrame(result.timeline.pass_frame_index);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error inesperado al analizar la jugada.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const leagueProfiles = rules?.league_profiles ?? FALLBACK_PROFILES;
+
+  return (
+    <div className="min-h-screen bg-[#070b12]">
+      {/* Top Broadcast Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070b12]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <Shield className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-black tracking-tight text-white">
+                OFFSIDE<span className="text-emerald-400">VERDICT</span>
+              </h1>
+              <p className="font-mono text-[11px] text-slate-400">
+                VAR + ÁRBITRO IA · REGLA 11 IFAB VIGENTE
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 font-mono text-[11px] sm:flex">
+              <Activity
+                className={`h-3.5 w-3.5 ${
+                  health ? "text-emerald-400" : "text-red-400"
+                }`}
+              />
+              <span className="text-slate-300">
+                {health ? "API VAR Conectada" : "API Desconectada"}
+              </span>
+            </div>
+
+            {analysis && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAnalysis(null);
+                  setError(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Nueva jugada
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {error && (
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+            <div>
+              <p className="font-semibold text-red-100">No se pudo completar la revisión VAR</p>
+              <p className="mt-0.5 text-xs text-red-200/80">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {!analysis ? (
+          <div className="mx-auto max-w-3xl">
+            <UploadZone
+              leagueProfiles={leagueProfiles}
+              isLoading={isLoading}
+              geminiConfigured={Boolean(health?.providers.gemini_configured)}
+              openrouterConfigured={Boolean(health?.providers.openrouter_configured)}
+              onAnalyze={handleAnalyze}
+            />
+
+            {/* Rules Status Footer */}
+            {rules && (
+              <div className="mt-6 rounded-xl border border-slate-800/80 bg-[#0b101b] p-4 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-200">
+                    {rules.metadata.source} — {rules.metadata.edition}
+                  </span>
+                  <span className="font-mono text-emerald-400">
+                    {rules.articles.length} artículos oficiales cargados
+                  </span>
+                </div>
+                <p className="mt-1 text-slate-500">{rules.metadata.strict_policy}</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Left: VAR Frame Player + Narrative Timeline */}
+            <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+              <FramePlayer
+                timeline={analysis.timeline}
+                narrativeSteps={analysis.narrative_steps}
+                currentFrame={currentFrame}
+                onFrameChange={setCurrentFrame}
+              />
+
+              <NarrativeTimeline
+                steps={analysis.narrative_steps}
+                currentFrame={currentFrame}
+                onSelectFrame={setCurrentFrame}
+              />
+            </div>
+
+            {/* Right: Official Verdict + IFAB Rules */}
+            <div className="lg:col-span-5 xl:col-span-4">
+              <VerdictPanel analysis={analysis} />
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

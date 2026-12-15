@@ -1,0 +1,70 @@
+# OffsideVerdict — Roadmap por Fases
+
+Este documento define las 4 fases de construcción del proyecto para avanzar de forma ordenada, validando cada capa antes de pasar a la siguiente.
+
+---
+
+## Fase 1: MVP Funcional — Análisis Frame-a-Frame + IA Arbitral + Reglamento IFAB
+**Objetivo:** Tener una aplicación web completa y usable donde el usuario sube una imagen o un clip de video corto, la IA analiza la jugada paso a paso con base en el reglamento oficial de la IFAB, y devuelve una experiencia interactiva estilo *VAR Storytelling* con control frame a frame.
+
+### Entregables
+- [x] Estructura de monorepo limpia (`apps/web` en Next.js + `apps/api` en FastAPI + `data/rules` con reglamento IFAB).
+- [x] Base de conocimiento estructurada de la **Regla 11 de la IFAB (Fuera de Juego)**, excepciones y criterios de ligas (UEFA/FIFA, Premier League, LaLiga).
+- [x] Endpoint de subida de imagen o video corto + extracción de frames con `FFmpeg`.
+- [x] Integración con **Gemini API** (análisis multimodal de video/frames: detección del momento del pase, equipos/liga visibles, explicación técnica) y soporte opcional para **OpenRouter** (segunda opinión / Sala VOR).
+- [x] Interfaz web profesional tema Broadcast VAR (oscuro, alta legibilidad):
+  - Zona de carga drag-and-drop (video o imagen) + selector de criterio de liga.
+  - Reproductor **frame a frame** con *auto-pause* en el momento del pase, cámara lenta y botones ±1 frame.
+  - Narrativa interactiva paso a paso (Contexto → Instante del pase → Análisis reglamentario → Veredicto).
+  - Tarjeta de **Veredicto Oficial** con nivel de confianza y citas exactas de la Regla 11 IFAB.
+
+### Criterio de Cierre de Fase 1
+Un usuario puede subir un video o captura de una jugada de fútbol, ver el reproductor pausarse en el momento clave y leer un dictamen técnico estructurado con reglas oficiales citadas.
+
+---
+
+## Fase 2: Visión por Computadora Real (YOLO + Pose + Perspectiva)
+**Objetivo:** Pasar de un análisis puramente visual/semántico a **medición geométrica real** optimizada para la GTX 1650 (4 GB VRAM).
+
+### Entregables
+- [ ] Pipeline Python con `YOLO11n/s` + `ByteTrack` para detectar y seguir jugadores, portero y balón.
+- [ ] Clasificación automática de equipos por color de camiseta (atacante vs. defensor vs. portero).
+- [ ] `YOLO11-Pose` para detectar los puntos anatómicos válidos para fuera de juego (hombro, cabeza, rodilla, pie) e ignorar brazos.
+- [ ] Módulo de **Calibración / Homografía**:
+  - Detección asistida de líneas del campo (área, línea de gol, líneas del césped).
+  - **Modo Operador VAR** en frontend: permite al usuario marcar o ajustar 4 puntos de referencia del césped y el frame del pase para recalcular la línea en perspectiva al instante.
+- [ ] Trazado de **línea defensiva azul y línea atacante roja** con corrección de perspectiva sobre el Canvas del video/imagen, más cálculo de margen estimado en centímetros.
+
+### Criterio de Cierre de Fase 2
+El sistema traza líneas de fuera de juego geométricamente coherentes con la perspectiva del campo sobre el frame del pase y permite al usuario ajustar la calibración en tiempo real.
+
+---
+
+## Fase 3: Reconstrucción VAR 3D (Estilo SAOT)
+**Objetivo:** Transformar las coordenadas 2D proyectadas en una escena **3D interactiva** similar a la Tecnología Semiautomatizada de la FIFA/UEFA.
+
+### Entregables
+- [ ] Proyección de jugadores (pose + posición en metros) y balón a coordenadas del campo 3D ($105\text{m} \times 68\text{m}$).
+- [ ] Visor interactivo en **React Three Fiber (Three.js)**:
+  - Campo 3D reglamentario con líneas y portería.
+  - Avatares 3D diferenciados por color de equipo con postura orientada.
+  - Muro/plano vertical translúcido sobre el penúltimo defensor y resaltado de la parte del cuerpo adelantada.
+  - Controles de cámara libre (vista TV, vista cenital, vista línea de gol, órbita 360°).
+- [ ] Selector de **Protocolo VAR Vigente por Liga**: conmutar en vivo entre protocolos oficiales activos (FIFA/UEFA/LaLiga SAOT al milímetro vs. Premier League SAOT con banda de tolerancia ~5 cm vs. IFAB Estándar).
+- [ ] Cono de visión 3D del portero para jugadas de interferencia posicional.
+
+### Criterio de Cierre de Fase 3
+Cada jugada analizada puede inspeccionarse tanto en vista TV anotada como en un visor 3D rotatorio sincronizado con el veredicto.
+
+---
+
+## Fase 4: Enlaces Externos, Ligas Oficiales, Multi-Infracción y Exportación
+**Objetivo:** Llevar la aplicación a nivel producto completo, listo para compartir y escalar.
+
+### Entregables
+- [ ] Ingesta directa por **URL** (YouTube, X, TikTok, clips web) con `yt-dlp` y selector de recorte temporal (ej. elegir los 8 segundos de la jugada).
+- [ ] Integración con API de datos de fútbol (escudos, colores oficiales, identificación de liga/equipo).
+- [ ] **Sala VOR Multi-Agente (Gemini + OpenRouter):** Panel donde un agente evalúa geometría, otro la Regla IFAB y otro busca excepciones antes del veredicto final.
+- [ ] Ampliación reglamentaria más allá del fuera de juego: **Regla 12** (mano punible, faltas en el área, tarjetas).
+- [ ] **Exportador Broadcast:** Descarga de imagen resumen o clip corto listo para redes sociales con marca de agua VAR, vista 3D y veredicto.
+- [ ] Persistencia de historial en Supabase (`PostgreSQL` + `pgvector` + Storage) y opción de worker GPU en la nube.

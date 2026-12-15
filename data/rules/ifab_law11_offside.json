@@ -1,0 +1,93 @@
+{
+  "metadata": {
+    "source": "International Football Association Board (IFAB) — Laws of the Game",
+    "edition": "Vigente (2025/26 – 2026/27)",
+    "law_number": 11,
+    "law_title": "El Fuera de Juego (Offside)",
+    "strict_policy": "Solo reglas oficiales vigentes de la IFAB y protocolos VAR/SAOT activos. No incluye propuestas experimentales no aprobadas."
+  },
+  "league_profiles": [
+    {
+      "id": "UEFA_FIFA_SAOT",
+      "name": "UEFA / FIFA (SAOT Estándar)",
+      "technology": "Semi-Automated Offside Technology (SAOT)",
+      "tolerance_cm": 0,
+      "description": "Medición al milímetro sin banda de tolerancia adicional. Cualquier parte válida del cuerpo que supere la línea del penúltimo adversario se sanciona como fuera de juego."
+    },
+    {
+      "id": "PREMIER_LEAGUE_SAOT",
+      "name": "Premier League (SAOT + Tolerancia ~5 cm)",
+      "technology": "SAOT (Genius Sports) + PGMOL Thicker Lines",
+      "tolerance_cm": 5,
+      "description": "Utiliza tecnología semiautomatizada (SAOT) manteniendo el protocolo de líneas más gruesas (~5 cm de margen). Si las líneas se solapan dentro de la banda de tolerancia, prevalece el beneficio para el atacante (habilitado)."
+    },
+    {
+      "id": "LALIGA_SAOT",
+      "name": "LaLiga (SAOT Estándar)",
+      "technology": "Semi-Automated Offside Technology (SAOT)",
+      "tolerance_cm": 0,
+      "description": "Aplicación estricta de la Regla 11 IFAB mediante SAOT sin margen de tolerancia adicional."
+    },
+    {
+      "id": "IFAB_STANDARD",
+      "name": "IFAB Estándar (VAR Tradicional / Sin SAOT)",
+      "technology": "VAR 2D / Arbitraje estándar",
+      "tolerance_cm": 0,
+      "description": "Aplicación directa de la Regla 11 de la IFAB. En ausencia de calibración métrica exacta, el análisis visual reporta explícitamente el grado de confianza y margen de incertidumbre."
+    }
+  ],
+  "articles": [
+    {
+      "rule_id": "IFAB-11.1",
+      "title": "Posición de fuera de juego",
+      "official_summary": "Estar en posición de fuera de juego no constituye una infracción en sí mismo. Un jugador estará en posición de fuera de juego si cualquier parte de su cabeza, cuerpo o pies se halla en la mitad del terreno de juego adversario (excluyendo la línea central) y más cerca de la línea de meta contraria que el balón y el penúltimo adversario.",
+      "valid_body_parts": [
+        "cabeza",
+        "torso / pecho",
+        "hombro (hasta el límite inferior de la axila)",
+        "cadera",
+        "piernas / rodillas",
+        "pies"
+      ],
+      "excluded_body_parts": [
+        "manos",
+        "brazos (de todos los jugadores, incluidos los guardametas)"
+      ],
+      "level_rule": "Un jugador que esté a la misma altura que el penúltimo adversario o que los dos últimos adversarios NO se encuentra en posición de fuera de juego."
+    },
+    {
+      "rule_id": "IFAB-11.2",
+      "title": "Infracción por fuera de juego (Momento de evaluación)",
+      "official_summary": "Un jugador en posición de fuera de juego en el momento en que el balón es jugado o tocado por un compañero únicamente será sancionado si llega a participar de forma activa en el juego.",
+      "evaluation_moment": "Se toma el primer punto de contacto al jugar o tocar el balón por parte del compañero (kick-point).",
+      "active_involvement_criteria": [
+        "Interferir en el juego: jugar o tocar un balón pasado o tocado por un compañero.",
+        "Interferir en un adversario: impedir que juegue o pueda jugar el balón obstruyendo claramente su campo visual, disputándole el balón, intentando claramente jugar un balón cercano cuando ello influya en el adversario, o realizando una acción que afecte claramente a su capacidad de jugar el balón.",
+        "Sacar ventaja de dicha posición: jugar un balón que haya rebotado o haya sido desviado en el poste, travesaño, árbitro o un adversario, o que proceda de una salvada deliberada de cualquier adversario."
+      ]
+    },
+    {
+      "rule_id": "IFAB-11.2-DELIBERATE-PLAY",
+      "title": "Juego deliberado vs. Desvío / Salvada",
+      "official_summary": "No se considerará que un jugador en posición de fuera de juego haya sacado ventaja cuando reciba el balón de un adversario que juega voluntariamente el balón (juego deliberado), incluida una mano voluntaria, a menos que se trate de una salvada por parte de un adversario.",
+      "deliberate_play_indicators": [
+        "El balón recorre una distancia considerable y el defensor tiene visión clara del mismo.",
+        "El balón no se desplaza a gran velocidad.",
+        "La dirección del balón no es inesperada.",
+        "El defensor tiene tiempo para coordinar sus movimientos corporales (no es un estiramiento instintivo o rebote sin control)."
+      ]
+    },
+    {
+      "rule_id": "IFAB-11.3",
+      "title": "No existirá infracción (Excepciones obligatorias)",
+      "official_summary": "No existirá infracción por fuera de juego si el jugador recibe el balón directamente de un saque de meta, un saque de banda o un saque de esquina.",
+      "exceptions": [
+        "El jugador se encuentra en su propia mitad del terreno de juego (incluida la línea central).",
+        "El jugador está detrás del balón en el momento del pase.",
+        "El balón procede directamente de un saque de meta (goal kick).",
+        "El balón procede directamente de un saque de banda (throw-in).",
+        "El balón procede directamente de un saque de esquina (corner kick)."
+      ]
+    }
+  ]
+}
