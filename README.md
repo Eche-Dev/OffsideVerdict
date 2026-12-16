@@ -13,6 +13,7 @@ Toda la planificación técnica y el roadmap están documentados para mantener e
 2. [Roadmap por Fases](docs/02-ROADMAP-FASES.md) — Plan progresivo en 4 fases (MVP → Visión por Computadora → VAR 3D → Links/Exportación).
 3. [Plan Técnico — Fase 1 (MVP)](docs/03-PLAN-FASE-1-MVP.md) — Estructura del monorepo, contratos JSON, endpoints y checklist de implementación.
 4. [Plan Técnico — Fase 2 (Visión por Computadora)](docs/04-PLAN-FASE-2-CV.md) — `YOLO11-Pose`, clasificación de equipos, homografía y Modo Operador VAR.
+5. [Plan Técnico — Fase 3 (VAR 3D SAOT)](docs/05-PLAN-FASE-3-VAR-3D.md) — Escena interactiva Three.js / React Three Fiber, muros verticales SAOT, cono de visión del portero y selector de protocolos vigentes.
 
 ---
 

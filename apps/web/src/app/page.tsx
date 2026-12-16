@@ -1,7 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { Activity, AlertCircle, Cpu, RotateCcw, Shield } from "lucide-react";
+import {
+  Activity,
+  AlertCircle,
+  Box,
+  Columns2,
+  Cpu,
+  MonitorPlay,
+  RotateCcw,
+  Shield,
+} from "lucide-react";
 import { FramePlayer } from "@/components/FramePlayer";
 import { NarrativeTimeline } from "@/components/NarrativeTimeline";
 import { UploadZone } from "@/components/UploadZone";
@@ -21,6 +31,20 @@ import type {
   RecalibrateRequest,
   RulesPayload,
 } from "@/lib/types";
+
+const Var3DViewer = dynamic(
+  () => import("@/components/Var3DViewer").then((mod) => mod.Var3DViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[460px] items-center justify-center rounded-2xl border border-slate-800 bg-[#0b101b] font-mono text-xs text-slate-400">
+        Cargando escena VAR 3D (SAOT WebGL)...
+      </div>
+    ),
+  }
+);
+
+type ViewMode = "tv" | "3d" | "split";
 
 const FALLBACK_PROFILES = [
   {
@@ -59,6 +83,7 @@ export default function HomePage() {
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [cvGeometry, setCvGeometry] = useState<CVGeometryResult | null>(null);
   const [currentFrame, setCurrentFrame] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>("tv");
   const [isLoading, setIsLoading] = useState(false);
   const [isRecalibrating, setIsRecalibrating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +106,7 @@ export default function HomePage() {
       setAnalysis(result);
       setCvGeometry(result.cv_geometry ?? null);
       setCurrentFrame(result.timeline.pass_frame_index);
+      setViewMode("tv");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Error inesperado al analizar la jugada."
@@ -121,7 +147,7 @@ export default function HomePage() {
                 OFFSIDE<span className="text-emerald-400">VERDICT</span>
               </h1>
               <p className="font-mono text-[11px] text-slate-400">
-                VAR + ÁRBITRO IA · FASE 2 CV + REGLA 11 IFAB
+                VAR 3D SAOT + ÁRBITRO IA · REGLA 11 IFAB VIGENTE
               </p>
             </div>
           </div>
@@ -173,9 +199,7 @@ export default function HomePage() {
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
             <div>
-              <p className="font-semibold text-red-100">
-                Aviso del sistema VAR
-              </p>
+              <p className="font-semibold text-red-100">Aviso del sistema VAR</p>
               <p className="mt-0.5 text-xs text-red-200/80">{error}</p>
             </div>
           </div>
@@ -206,32 +230,121 @@ export default function HomePage() {
             )}
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Left: VAR Frame Player + CV Overlay + Narrative Timeline */}
-            <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-              <FramePlayer
-                analysisId={analysis.analysis_id}
-                leagueProfile={analysis.league_profile}
-                timeline={analysis.timeline}
-                narrativeSteps={analysis.narrative_steps}
-                currentFrame={currentFrame}
-                cvGeometry={cvGeometry}
-                isRecalibrating={isRecalibrating}
-                onFrameChange={setCurrentFrame}
-                onRecalibrate={handleRecalibrate}
-              />
+          <div className="space-y-6">
+            {/* View Mode Switcher Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#0c121e] px-4 py-2.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("tv")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    viewMode === "tv"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <MonitorPlay className="h-3.5 w-3.5" />
+                  Vista TV (Frame + CV)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("3d")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    viewMode === "3d"
+                      ? "bg-sky-400 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  Reconstrucción 3D (SAOT)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("split")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    viewMode === "split"
+                      ? "bg-indigo-400 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  Vista Dividida (TV + 3D)
+                </button>
+              </div>
 
-              <NarrativeTimeline
-                steps={analysis.narrative_steps}
-                currentFrame={currentFrame}
-                onSelectFrame={setCurrentFrame}
-              />
+              <span className="font-mono text-[11px] text-slate-400">
+                Motor IA: <strong className="text-slate-200">{analysis.provider_used}</strong>
+              </span>
             </div>
 
-            {/* Right: Official Verdict + IFAB Rules */}
-            <div className="lg:col-span-5 xl:col-span-4">
-              <VerdictPanel analysis={analysis} />
-            </div>
+            {viewMode === "split" ? (
+              <div className="space-y-6">
+                <div className="grid gap-6 xl:grid-cols-2">
+                  <FramePlayer
+                    analysisId={analysis.analysis_id}
+                    leagueProfile={analysis.league_profile}
+                    timeline={analysis.timeline}
+                    narrativeSteps={analysis.narrative_steps}
+                    currentFrame={currentFrame}
+                    cvGeometry={cvGeometry}
+                    isRecalibrating={isRecalibrating}
+                    onFrameChange={setCurrentFrame}
+                    onRecalibrate={handleRecalibrate}
+                  />
+                  <Var3DViewer
+                    cvGeometry={cvGeometry}
+                    leagueProfiles={leagueProfiles}
+                    initialLeagueProfile={analysis.league_profile}
+                  />
+                </div>
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <div className="lg:col-span-7">
+                    <NarrativeTimeline
+                      steps={analysis.narrative_steps}
+                      currentFrame={currentFrame}
+                      onSelectFrame={setCurrentFrame}
+                    />
+                  </div>
+                  <div className="lg:col-span-5">
+                    <VerdictPanel analysis={analysis} />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+                  {viewMode === "tv" ? (
+                    <FramePlayer
+                      analysisId={analysis.analysis_id}
+                      leagueProfile={analysis.league_profile}
+                      timeline={analysis.timeline}
+                      narrativeSteps={analysis.narrative_steps}
+                      currentFrame={currentFrame}
+                      cvGeometry={cvGeometry}
+                      isRecalibrating={isRecalibrating}
+                      onFrameChange={setCurrentFrame}
+                      onRecalibrate={handleRecalibrate}
+                    />
+                  ) : (
+                    <Var3DViewer
+                      cvGeometry={cvGeometry}
+                      leagueProfiles={leagueProfiles}
+                      initialLeagueProfile={analysis.league_profile}
+                    />
+                  )}
+
+                  <NarrativeTimeline
+                    steps={analysis.narrative_steps}
+                    currentFrame={currentFrame}
+                    onSelectFrame={setCurrentFrame}
+                  />
+                </div>
+
+                <div className="lg:col-span-5 xl:col-span-4">
+                  <VerdictPanel analysis={analysis} />
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

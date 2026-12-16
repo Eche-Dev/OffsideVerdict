@@ -44,14 +44,14 @@ El sistema traza líneas de fuera de juego geométricamente coherentes con la pe
 **Objetivo:** Transformar las coordenadas 2D proyectadas en una escena **3D interactiva** similar a la Tecnología Semiautomatizada de la FIFA/UEFA.
 
 ### Entregables
-- [ ] Proyección de jugadores (pose + posición en metros) y balón a coordenadas del campo 3D ($105\text{m} \times 68\text{m}$).
-- [ ] Visor interactivo en **React Three Fiber (Three.js)**:
-  - Campo 3D reglamentario con líneas y portería.
-  - Avatares 3D diferenciados por color de equipo con postura orientada.
-  - Muro/plano vertical translúcido sobre el penúltimo defensor y resaltado de la parte del cuerpo adelantada.
-  - Controles de cámara libre (vista TV, vista cenital, vista línea de gol, órbita 360°).
-- [ ] Selector de **Protocolo VAR Vigente por Liga**: conmutar en vivo entre protocolos oficiales activos (FIFA/UEFA/LaLiga SAOT al milímetro vs. Premier League SAOT con banda de tolerancia ~5 cm vs. IFAB Estándar).
-- [ ] Cono de visión 3D del portero para jugadas de interferencia posicional.
+- [x] Proyección de jugadores (pose + posición en metros) y balón a coordenadas del campo 3D ($105\text{m} \times 68\text{m}$).
+- [x] Visor interactivo en **React Three Fiber (Three.js)**:
+  - Campo 3D reglamentario con franjas de césped, áreas y portería 3D.
+  - Maniquíes 3D articulados diferenciados por color de camiseta (con brazos semitransparentes excluidos por Regla 11.1).
+  - Muros verticales translúcidos SAOT (defensor azul + atacante rojo) y resaltado de la parte del cuerpo adelantada.
+  - Controles de cámara libre (`Línea SAOT`, `Vista TV`, `Cenital 2D`, `Órbita 360° Libre`) y `Vista Dividida (TV + 3D)`.
+- [x] Selector de **Protocolo VAR Vigente por Liga**: conmutar en vivo entre protocolos oficiales activos (UEFA/FIFA/LaLiga SAOT al milímetro vs. Premier League SAOT con banda de tolerancia ~5 cm vs. IFAB Estándar).
+- [x] Cono de visión 3D del portero para jugadas de interferencia posicional (Regla 11.2).
 
 ### Criterio de Cierre de Fase 3
 Cada jugada analizada puede inspeccionarse tanto en vista TV anotada como en un visor 3D rotatorio sincronizado con el veredicto.
