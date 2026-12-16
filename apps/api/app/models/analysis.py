@@ -10,6 +10,94 @@ LeagueProfileId = Literal[
 ]
 
 AIProvider = Literal["gemini", "openrouter"]
+AttackDirection = Literal["right", "left"]
+
+
+class Point2D(BaseModel):
+    x: float = Field(description="Coordenada X normalizada (0.0 a 1.0)")
+    y: float = Field(description="Coordenada Y normalizada (0.0 a 1.0)")
+
+
+class CalibrationQuad(BaseModel):
+    top_left: Point2D
+    top_right: Point2D
+    bottom_right: Point2D
+    bottom_left: Point2D
+    ref_width_m: float = Field(default=16.5, gt=1.0, le=105.0)
+    ref_height_m: float = Field(default=40.32, gt=1.0, le=68.0)
+
+
+class DetectedKeypoint(BaseModel):
+    name: str
+    x: float
+    y: float
+    confidence: float
+    valid_for_offside: bool
+
+
+class DetectedPlayer(BaseModel):
+    player_id: int
+    team_cluster: Literal["team_a", "team_b"]
+    role: Literal["attacker", "defender"]
+    jersey_color: str
+    bbox: list[float]  # [x1, y1, x2, y2] normalized 0..1
+    valid_keypoints: list[DetectedKeypoint]
+    leading_point: Point2D
+    leading_part_name: str
+    ground_point: Point2D
+    pitch_x_m: float
+    pitch_y_m: float
+
+
+class OffsideLineSegment(BaseModel):
+    start: Point2D
+    end: Point2D
+
+
+class DropLine(BaseModel):
+    body_point: Point2D
+    ground_point: Point2D
+    part_name: str
+    role: Literal["attacker", "defender"]
+
+
+class OffsideLines(BaseModel):
+    defender_player_id: int | None = None
+    attacker_player_id: int | None = None
+    defender_line: OffsideLineSegment | None = None
+    attacker_line: OffsideLineSegment | None = None
+    drop_lines: list[DropLine] = Field(default_factory=list)
+    margin_cm: float | None = Field(
+        default=None,
+        description="Positivo = atacante adelantado (cm). Negativo = atacante habilitado (cm).",
+    )
+    tolerance_cm: float = 0.0
+    geometric_decision: Literal["OFFSIDE", "ONSIDE", "INCONCLUSIVE"] = "INCONCLUSIVE"
+    geometric_note: str = ""
+
+
+class CVGeometryResult(BaseModel):
+    frame_index: int
+    image_width: int
+    image_height: int
+    device_used: str
+    model_used: str
+    attack_direction: AttackDirection
+    defender_team_cluster: Literal["team_a", "team_b"]
+    calibration_quad: CalibrationQuad
+    players: list[DetectedPlayer]
+    offside_lines: OffsideLines
+
+
+class RecalibrateRequest(BaseModel):
+    analysis_id: str
+    frame_index: int = Field(ge=0)
+    attack_direction: AttackDirection = "right"
+    defender_team_cluster: Literal["team_a", "team_b"] = "team_b"
+    league_profile: LeagueProfileId = "UEFA_FIFA_SAOT"
+    calibration_quad: CalibrationQuad
+    selected_defender_id: int | None = None
+    selected_attacker_id: int | None = None
 
 
 class MatchContext(BaseModel):
@@ -82,3 +170,4 @@ class AnalysisResponse(BaseModel):
     narrative_steps: list[NarrativeStep]
     rule_citations: list[RuleCitation]
     exceptions_checked: ExceptionsChecked
+    cv_geometry: CVGeometryResult | None = None

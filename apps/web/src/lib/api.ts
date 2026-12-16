@@ -1,8 +1,10 @@
 import type {
   AIProvider,
   AnalysisResponse,
+  CVGeometryResult,
   HealthResponse,
   LeagueProfileId,
+  RecalibrateRequest,
   RulesPayload,
 } from "./types";
 
@@ -51,6 +53,29 @@ export async function analyzeMedia(params: {
       if (errBody?.detail) message = errBody.detail;
     } catch {
       // ignore json parse failure
+    }
+    throw new Error(message);
+  }
+
+  return res.json();
+}
+
+export async function recalibrateGeometry(
+  payload: RecalibrateRequest
+): Promise<CVGeometryResult> {
+  const res = await fetch(`${API_BASE_URL}/api/recalibrate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    let message = `Error HTTP ${res.status}`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.detail) message = errBody.detail;
+    } catch {
+      // ignore
     }
     throw new Error(message);
   }

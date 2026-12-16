@@ -12,6 +12,7 @@ Toda la planificación técnica y el roadmap están documentados para mantener e
 1. [Visión, Arquitectura y Diseño del Sistema](docs/01-VISION-Y-ARQUITECTURA.md) — Arquitectura híbrida de 4 capas, optimización para GPU local (GTX 1650) y funcionalidades Broadcast Pro.
 2. [Roadmap por Fases](docs/02-ROADMAP-FASES.md) — Plan progresivo en 4 fases (MVP → Visión por Computadora → VAR 3D → Links/Exportación).
 3. [Plan Técnico — Fase 1 (MVP)](docs/03-PLAN-FASE-1-MVP.md) — Estructura del monorepo, contratos JSON, endpoints y checklist de implementación.
+4. [Plan Técnico — Fase 2 (Visión por Computadora)](docs/04-PLAN-FASE-2-CV.md) — `YOLO11-Pose`, clasificación de equipos, homografía y Modo Operador VAR.
 
 ---
 

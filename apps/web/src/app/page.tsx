@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, AlertCircle, RotateCcw, Shield } from "lucide-react";
+import { Activity, AlertCircle, Cpu, RotateCcw, Shield } from "lucide-react";
 import { FramePlayer } from "@/components/FramePlayer";
 import { NarrativeTimeline } from "@/components/NarrativeTimeline";
 import { UploadZone } from "@/components/UploadZone";
 import { VerdictPanel } from "@/components/VerdictPanel";
-import { analyzeMedia, fetchHealth, fetchRules } from "@/lib/api";
+import {
+  analyzeMedia,
+  fetchHealth,
+  fetchRules,
+  recalibrateGeometry,
+} from "@/lib/api";
 import type {
   AIProvider,
   AnalysisResponse,
+  CVGeometryResult,
   HealthResponse,
   LeagueProfileId,
+  RecalibrateRequest,
   RulesPayload,
 } from "@/lib/types";
 
@@ -50,8 +57,10 @@ export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [rules, setRules] = useState<RulesPayload | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+  const [cvGeometry, setCvGeometry] = useState<CVGeometryResult | null>(null);
   const [currentFrame, setCurrentFrame] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecalibrating, setIsRecalibrating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,11 +79,29 @@ export default function HomePage() {
     try {
       const result = await analyzeMedia(params);
       setAnalysis(result);
+      setCvGeometry(result.cv_geometry ?? null);
       setCurrentFrame(result.timeline.pass_frame_index);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error inesperado al analizar la jugada.");
+      setError(
+        err instanceof Error ? err.message : "Error inesperado al analizar la jugada."
+      );
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleRecalibrate = async (payload: RecalibrateRequest) => {
+    setIsRecalibrating(true);
+    setError(null);
+    try {
+      const updated = await recalibrateGeometry(payload);
+      setCvGeometry(updated);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Error al recalibrar la geometría CV."
+      );
+    } finally {
+      setIsRecalibrating(false);
     }
   };
 
@@ -86,7 +113,7 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070b12]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
               <Shield className="h-5 w-5" />
             </div>
             <div>
@@ -94,12 +121,23 @@ export default function HomePage() {
                 OFFSIDE<span className="text-emerald-400">VERDICT</span>
               </h1>
               <p className="font-mono text-[11px] text-slate-400">
-                VAR + ÁRBITRO IA · REGLA 11 IFAB VIGENTE
+                VAR + ÁRBITRO IA · FASE 2 CV + REGLA 11 IFAB
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {health?.cv?.cv_available && (
+              <div className="hidden items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-[11px] text-sky-300 md:flex">
+                <Cpu className="h-3.5 w-3.5" />
+                <span>
+                  {health.cv.cuda_available
+                    ? health.cv.gpu_name || "CUDA GPU"
+                    : "CV CPU"}
+                </span>
+              </div>
+            )}
+
             <div className="hidden items-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 font-mono text-[11px] sm:flex">
               <Activity
                 className={`h-3.5 w-3.5 ${
@@ -116,6 +154,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => {
                   setAnalysis(null);
+                  setCvGeometry(null);
                   setError(null);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-500"
@@ -134,7 +173,9 @@ export default function HomePage() {
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
             <div>
-              <p className="font-semibold text-red-100">No se pudo completar la revisión VAR</p>
+              <p className="font-semibold text-red-100">
+                Aviso del sistema VAR
+              </p>
               <p className="mt-0.5 text-xs text-red-200/80">{error}</p>
             </div>
           </div>
@@ -150,7 +191,6 @@ export default function HomePage() {
               onAnalyze={handleAnalyze}
             />
 
-            {/* Rules Status Footer */}
             {rules && (
               <div className="mt-6 rounded-xl border border-slate-800/80 bg-[#0b101b] p-4 text-xs text-slate-400">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,13 +207,18 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Left: VAR Frame Player + Narrative Timeline */}
+            {/* Left: VAR Frame Player + CV Overlay + Narrative Timeline */}
             <div className="space-y-6 lg:col-span-7 xl:col-span-8">
               <FramePlayer
+                analysisId={analysis.analysis_id}
+                leagueProfile={analysis.league_profile}
                 timeline={analysis.timeline}
                 narrativeSteps={analysis.narrative_steps}
                 currentFrame={currentFrame}
+                cvGeometry={cvGeometry}
+                isRecalibrating={isRecalibrating}
                 onFrameChange={setCurrentFrame}
+                onRecalibrate={handleRecalibrate}
               />
 
               <NarrativeTimeline

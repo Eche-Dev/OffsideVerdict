@@ -17,8 +17,10 @@ out/
 npm-debug.log*
 pnpm-debug.log*
 
-# Runtime media storage
+# Runtime media storage & model weights
 apps/api/storage/
+*.pt
+*.onnx
 
 # OS / IDE
 .DS_Store

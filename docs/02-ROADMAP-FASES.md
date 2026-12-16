@@ -27,13 +27,13 @@ Un usuario puede subir un video o captura de una jugada de fútbol, ver el repro
 **Objetivo:** Pasar de un análisis puramente visual/semántico a **medición geométrica real** optimizada para la GTX 1650 (4 GB VRAM).
 
 ### Entregables
-- [ ] Pipeline Python con `YOLO11n/s` + `ByteTrack` para detectar y seguir jugadores, portero y balón.
-- [ ] Clasificación automática de equipos por color de camiseta (atacante vs. defensor vs. portero).
-- [ ] `YOLO11-Pose` para detectar los puntos anatómicos válidos para fuera de juego (hombro, cabeza, rodilla, pie) e ignorar brazos.
-- [ ] Módulo de **Calibración / Homografía**:
-  - Detección asistida de líneas del campo (área, línea de gol, líneas del césped).
-  - **Modo Operador VAR** en frontend: permite al usuario marcar o ajustar 4 puntos de referencia del césped y el frame del pase para recalcular la línea en perspectiva al instante.
-- [ ] Trazado de **línea defensiva azul y línea atacante roja** con corrección de perspectiva sobre el Canvas del video/imagen, más cálculo de margen estimado en centímetros.
+- [x] Pipeline Python con `YOLO11n-pose` en CUDA FP16 (GTX 1650) para detectar jugadores y esqueletos.
+- [x] Clasificación automática de equipos por color de camiseta (K-Means en torso excluyendo césped).
+- [x] `YOLO11-Pose` filtrado por Regla 11.1 IFAB para detectar puntos anatómicos válidos (cabeza, hombro, cadera, rodilla, pie) e ignorar brazos/manos.
+- [x] Módulo de **Calibración / Homografía**:
+  - Proyección en perspectiva con matriz homográfica (`cv2.getPerspectiveTransform`).
+  - **Modo Operador VAR** en frontend: permite al usuario arrastrar 4 puntos de referencia del césped, cambiar dirección de ataque, intercambiar equipos, elegir jugadores/frame del pase y recalcular al instante (`POST /api/recalibrate`).
+- [x] Trazado de **línea defensiva azul y línea atacante roja** con corrección de perspectiva y drop-lines verticales sobre el SVG del visor, más cálculo de margen estimado en centímetros según el protocolo vigente de la liga.
 
 ### Criterio de Cierre de Fase 2
 El sistema traza líneas de fuera de juego geométricamente coherentes con la perspectiva del campo sobre el frame del pase y permite al usuario ajustar la calibración en tiempo real.
