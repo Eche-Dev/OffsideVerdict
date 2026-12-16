@@ -6,6 +6,8 @@ export type LeagueProfileId =
 
 export type AIProvider = "gemini" | "openrouter";
 export type AttackDirection = "right" | "left";
+export type AnalysisFocus = "offside" | "handball_foul" | "full_var";
+export type VorMode = "single" | "multi_agent";
 
 export interface Point2D {
   x: number;
@@ -140,10 +142,36 @@ export interface TimelineInfo {
 }
 
 export interface VerdictInfo {
-  decision: "OFFSIDE" | "ONSIDE" | "INCONCLUSIVE";
+  decision:
+    | "OFFSIDE"
+    | "ONSIDE"
+    | "FOUL_OR_HANDBALL"
+    | "NO_INFRACTION"
+    | "INCONCLUSIVE";
   confidence: number;
   summary: string;
   margin_note: string;
+}
+
+export interface VorPanelResult {
+  mode: VorMode;
+  primary_provider: string;
+  avar_provider?: string | null;
+  consensus: "UNANIMOUS" | "SPLIT_REVIEW" | "SINGLE_AGENT";
+  avar_decision?: string | null;
+  avar_audit_notes: string;
+  exceptions_flagged: string[];
+}
+
+export interface AnalyzeUrlRequest {
+  url: string;
+  start_sec: number;
+  duration_sec: number;
+  league_profile: LeagueProfileId;
+  provider: AIProvider;
+  analysis_focus: AnalysisFocus;
+  vor_mode: VorMode;
+  user_notes: string;
 }
 
 export interface NarrativeStep {
@@ -173,6 +201,8 @@ export interface AnalysisResponse {
   provider_used: string;
   media_type: "video" | "image";
   league_profile: LeagueProfileId;
+  analysis_focus?: AnalysisFocus;
+  source_url?: string | null;
   match_context: MatchContext;
   timeline: TimelineInfo;
   verdict: VerdictInfo;
@@ -180,11 +210,13 @@ export interface AnalysisResponse {
   rule_citations: RuleCitation[];
   exceptions_checked: ExceptionsChecked;
   cv_geometry?: CVGeometryResult | null;
+  vor_panel?: VorPanelResult | null;
 }
 
 export interface HealthResponse {
   status: string;
   ffmpeg_available: boolean;
+  ytdlp_available?: boolean;
   cv?: {
     cv_available: boolean;
     cuda_available: boolean;

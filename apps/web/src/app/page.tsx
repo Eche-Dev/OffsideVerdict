@@ -18,18 +18,22 @@ import { UploadZone } from "@/components/UploadZone";
 import { VerdictPanel } from "@/components/VerdictPanel";
 import {
   analyzeMedia,
+  analyzeUrl,
   fetchHealth,
   fetchRules,
   recalibrateGeometry,
 } from "@/lib/api";
 import type {
   AIProvider,
+  AnalysisFocus,
   AnalysisResponse,
+  AnalyzeUrlRequest,
   CVGeometryResult,
   HealthResponse,
   LeagueProfileId,
   RecalibrateRequest,
   RulesPayload,
+  VorMode,
 } from "@/lib/types";
 
 const Var3DViewer = dynamic(
@@ -93,10 +97,12 @@ export default function HomePage() {
     fetchRules().then(setRules).catch(() => setRules(null));
   }, []);
 
-  const handleAnalyze = async (params: {
+  const handleAnalyzeFile = async (params: {
     file: File;
     leagueProfile: LeagueProfileId;
     provider: AIProvider;
+    analysisFocus: AnalysisFocus;
+    vorMode: VorMode;
     userNotes: string;
   }) => {
     setIsLoading(true);
@@ -110,6 +116,24 @@ export default function HomePage() {
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Error inesperado al analizar la jugada."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAnalyzeUrl = async (payload: AnalyzeUrlRequest) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await analyzeUrl(payload);
+      setAnalysis(result);
+      setCvGeometry(result.cv_geometry ?? null);
+      setCurrentFrame(result.timeline.pass_frame_index);
+      setViewMode("tv");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Error inesperado al analizar el enlace."
       );
     } finally {
       setIsLoading(false);
@@ -212,7 +236,8 @@ export default function HomePage() {
               isLoading={isLoading}
               geminiConfigured={Boolean(health?.providers.gemini_configured)}
               openrouterConfigured={Boolean(health?.providers.openrouter_configured)}
-              onAnalyze={handleAnalyze}
+              onAnalyzeFile={handleAnalyzeFile}
+              onAnalyzeUrl={handleAnalyzeUrl}
             />
 
             {rules && (
@@ -306,7 +331,7 @@ export default function HomePage() {
                     />
                   </div>
                   <div className="lg:col-span-5">
-                    <VerdictPanel analysis={analysis} />
+                    <VerdictPanel analysis={analysis} cvGeometry={cvGeometry} />
                   </div>
                 </div>
               </div>
@@ -341,7 +366,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="lg:col-span-5 xl:col-span-4">
-                  <VerdictPanel analysis={analysis} />
+                  <VerdictPanel analysis={analysis} cvGeometry={cvGeometry} />
                 </div>
               </div>
             )}

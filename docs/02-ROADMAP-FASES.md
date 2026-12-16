@@ -62,9 +62,8 @@ Cada jugada analizada puede inspeccionarse tanto en vista TV anotada como en un 
 **Objetivo:** Llevar la aplicación a nivel producto completo, listo para compartir y escalar.
 
 ### Entregables
-- [ ] Ingesta directa por **URL** (YouTube, X, TikTok, clips web) con `yt-dlp` y selector de recorte temporal (ej. elegir los 8 segundos de la jugada).
-- [ ] Integración con API de datos de fútbol (escudos, colores oficiales, identificación de liga/equipo).
-- [ ] **Sala VOR Multi-Agente (Gemini + OpenRouter):** Panel donde un agente evalúa geometría, otro la Regla IFAB y otro busca excepciones antes del veredicto final.
-- [ ] Ampliación reglamentaria más allá del fuera de juego: **Regla 12** (mano punible, faltas en el área, tarjetas).
-- [ ] **Exportador Broadcast:** Descarga de imagen resumen o clip corto listo para redes sociales con marca de agua VAR, vista 3D y veredicto.
-- [ ] Persistencia de historial en Supabase (`PostgreSQL` + `pgvector` + Storage) y opción de worker GPU en la nube.
+- [x] Ingesta directa por **URL** (YouTube, X, TikTok, clips web) con `yt-dlp` y selector de recorte temporal (`start_sec` + `duration_sec`, `POST /api/analyze-url`).
+- [x] **Sala VOR Multi-Agente (Gemini + OpenRouter):** Árbitro Principal VAR + AVAR Auditor independiente que busca excepciones omitidas y reporta consenso (`UNANIMOUS` vs `SPLIT_REVIEW`).
+- [x] Ampliación reglamentaria oficial vigente más allá del fuera de juego: **Regla 12 IFAB** (mano punible, faltas, DOGSO y Protocolo VAR en `data/rules/ifab_law12_fouls_handball.json`).
+- [x] **Exportador Broadcast:** Descarga en 1 clic de tarjeta PNG 16:9 (1200×675) lista para redes sociales con frame clave, veredicto, margen CV y cita oficial IFAB.
+- [ ] Integración opcional futura: API de datos de fútbol en vivo (escudos/plantillas) y persistencia en Supabase (`PostgreSQL` + `pgvector` + Storage) para despliegue multiusuario en producción.

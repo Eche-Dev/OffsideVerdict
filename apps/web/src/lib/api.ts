@@ -1,11 +1,14 @@
 import type {
   AIProvider,
+  AnalysisFocus,
   AnalysisResponse,
+  AnalyzeUrlRequest,
   CVGeometryResult,
   HealthResponse,
   LeagueProfileId,
   RecalibrateRequest,
   RulesPayload,
+  VorMode,
 } from "./types";
 
 export const API_BASE_URL =
@@ -31,12 +34,16 @@ export async function analyzeMedia(params: {
   file: File;
   leagueProfile: LeagueProfileId;
   provider: AIProvider;
+  analysisFocus: AnalysisFocus;
+  vorMode: VorMode;
   userNotes?: string;
 }): Promise<AnalysisResponse> {
   const form = new FormData();
   form.append("file", params.file);
   form.append("league_profile", params.leagueProfile);
   form.append("provider", params.provider);
+  form.append("analysis_focus", params.analysisFocus);
+  form.append("vor_mode", params.vorMode);
   if (params.userNotes?.trim()) {
     form.append("user_notes", params.userNotes.trim());
   }
@@ -52,7 +59,30 @@ export async function analyzeMedia(params: {
       const errBody = await res.json();
       if (errBody?.detail) message = errBody.detail;
     } catch {
-      // ignore json parse failure
+      // ignore
+    }
+    throw new Error(message);
+  }
+
+  return res.json();
+}
+
+export async function analyzeUrl(
+  payload: AnalyzeUrlRequest
+): Promise<AnalysisResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/analyze-url`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    let message = `Error HTTP ${res.status}`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.detail) message = errBody.detail;
+    } catch {
+      // ignore
     }
     throw new Error(message);
   }

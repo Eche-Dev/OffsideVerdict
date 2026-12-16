@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "source": "International Football Association Board (IFAB) — Laws of the Game",
+    "edition": "Vigente (2025/26 – 2026/27)",
+    "law_number": 12,
+    "law_title": "Faltas y Conducta Incorrecta + Protocolo VAR",
+    "strict_policy": "Solo reglas oficiales vigentes de la IFAB. Sin propuestas experimentales no aprobadas."
+  },
+  "articles": [
+    {
+      "rule_id": "IFAB-12.1-HANDBALL",
+      "title": "Infracción por mano (Handball)",
+      "official_summary": "A efectos de determinar infracciones por mano, el límite superior del brazo coincide con el punto inferior de la axila. No todo contacto del balón con la mano o el brazo constituye infracción.",
+      "punishable_criteria": [
+        "Tocar deliberadamente el balón con la mano o el brazo (por ejemplo, moviendo la mano o el brazo hacia el balón).",
+        "Tocar el balón con la mano o el brazo cuando estos amplíen de forma antinatural el volumen corporal (la posición de la mano/brazo no es consecuencia justificable del movimiento corporal del jugador en esa acción específica).",
+        "Marcar gol en la portería adversaria directamente con la mano o el brazo (incluso de forma accidental) o inmediatamente después de que el balón toque la mano o el brazo del propio anotador (incluso de forma accidental)."
+      ],
+      "non_punishable_notes": [
+        "Mano accidental de un compañero antes de que otro jugador marque gol NO se sanciona como infracción por mano inmediata.",
+        "Brazo de apoyo natural al caer o en posición pegada/natural al cuerpo sin ampliar volumen."
+      ]
+    },
+    {
+      "rule_id": "IFAB-12.1-FOULS",
+      "title": "Faltas de libre directo e intensidad disciplinaria",
+      "official_summary": "Las faltas físicas (zancadilla, empujón, carga, entrada, sujeción) se gradúan disciplinariamente según la intensidad del contacto y el riesgo para la integridad física del adversario.",
+      "disciplinary_levels": [
+        "Imprudencia (Careless): falta sin sanción disciplinaria (tiro libre o penal).",
+        "Temeridad (Reckless): actuar sin tener en cuenta el riesgo o consecuencias para el adversario → Amonestación (Tarjeta Amarilla).",
+        "Uso de fuerza excesiva (Excessive force): exceder la fuerza necesaria poniendo en peligro la integridad física del adversario → Expulsión (Tarjeta Roja directa)."
+      ]
+    },
+    {
+      "rule_id": "IFAB-12.3-DOGSO",
+      "title": "Evitar una ocasión manifiesta de gol (DOGSO)",
+      "official_summary": "Si un jugador comete una infracción contra un adversario que impide una ocasión manifiesta de gol, se sancionará con tarjeta roja, salvo atenuante dentro del área penal cuando exista intento genuino de disputar el balón.",
+      "penalty_area_distinction": [
+        "Dentro del área penal + intento genuino de jugar o disputar el balón: Penal + Tarjeta Amarilla.",
+        "Dentro del área penal + sujeción, agarre, empujón o sin posibilidad de jugar el balón (o mano deliberada que evita gol): Penal + Tarjeta Roja directa.",
+        "Fuera del área penal: Tiro libre directo + Tarjeta Roja directa."
+      ]
+    },
+    {
+      "rule_id": "IFAB-VAR-PROTOCOL",
+      "title": "Protocolo VAR — Principio de mínima interferencia",
+      "official_summary": "El VAR únicamente interviene ante un 'error claro y manifiesto' o un 'incidente grave inadvertido' en cuatro situaciones decisivas del partido.",
+      "reviewable_categories": [
+        "Gol / No gol (incluye fuera de juego, falta o mano en la fase de ataque APP).",
+        "Penal / No penal.",
+        "Tarjeta roja directa (no segundas amarillas).",
+        "Confusión de identidad al amonestar o expulsar."
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent.parent
 RULES_PATH = REPO_ROOT / "data" / "rules" / "ifab_law11_offside.json"
+LAW12_RULES_PATH = REPO_ROOT / "data" / "rules" / "ifab_law12_fouls_handball.json"
 STORAGE_DIR = BASE_DIR / "storage"
 
 

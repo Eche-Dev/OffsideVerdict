@@ -11,6 +11,8 @@ LeagueProfileId = Literal[
 
 AIProvider = Literal["gemini", "openrouter"]
 AttackDirection = Literal["right", "left"]
+AnalysisFocus = Literal["offside", "handball_foul", "full_var"]
+VorMode = Literal["single", "multi_agent"]
 
 
 class Point2D(BaseModel):
@@ -131,10 +133,37 @@ class TimelineInfo(BaseModel):
 
 
 class VerdictInfo(BaseModel):
-    decision: Literal["OFFSIDE", "ONSIDE", "INCONCLUSIVE"]
+    decision: Literal[
+        "OFFSIDE",
+        "ONSIDE",
+        "FOUL_OR_HANDBALL",
+        "NO_INFRACTION",
+        "INCONCLUSIVE",
+    ]
     confidence: float = Field(ge=0.0, le=1.0)
     summary: str
     margin_note: str
+
+
+class VorPanelResult(BaseModel):
+    mode: VorMode = "single"
+    primary_provider: str
+    avar_provider: str | None = None
+    consensus: Literal["UNANIMOUS", "SPLIT_REVIEW", "SINGLE_AGENT"] = "SINGLE_AGENT"
+    avar_decision: str | None = None
+    avar_audit_notes: str = ""
+    exceptions_flagged: list[str] = Field(default_factory=list)
+
+
+class AnalyzeUrlRequest(BaseModel):
+    url: str = Field(min_length=8)
+    start_sec: float = Field(default=0.0, ge=0.0)
+    duration_sec: float = Field(default=8.0, ge=1.0, le=15.0)
+    league_profile: LeagueProfileId = "UEFA_FIFA_SAOT"
+    provider: AIProvider = "gemini"
+    analysis_focus: AnalysisFocus = "offside"
+    vor_mode: VorMode = "single"
+    user_notes: str = ""
 
 
 class NarrativeStep(BaseModel):
@@ -164,6 +193,8 @@ class AnalysisResponse(BaseModel):
     provider_used: str
     media_type: Literal["video", "image"]
     league_profile: LeagueProfileId
+    analysis_focus: AnalysisFocus = "offside"
+    source_url: str | None = None
     match_context: MatchContext
     timeline: TimelineInfo
     verdict: VerdictInfo
@@ -171,3 +202,4 @@ class AnalysisResponse(BaseModel):
     rule_citations: list[RuleCitation]
     exceptions_checked: ExceptionsChecked
     cv_geometry: CVGeometryResult | None = None
+    vor_panel: VorPanelResult | None = None

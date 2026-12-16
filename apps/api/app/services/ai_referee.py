@@ -10,6 +10,7 @@ import httpx
 from app.config import settings
 from app.models.analysis import (
     AIProvider,
+    AnalysisFocus,
     AnalysisResponse,
     ExceptionsChecked,
     LeagueProfileId,
@@ -18,6 +19,8 @@ from app.models.analysis import (
     RuleCitation,
     TimelineInfo,
     VerdictInfo,
+    VorMode,
+    VorPanelResult,
 )
 from app.services.media import ExtractedMedia
 from app.services.rules import build_rules_prompt_context
@@ -30,17 +33,36 @@ def _sample_frame_indices(total_frames: int, max_samples: int = 12) -> list[int]
     return sorted({round(i * step) for i in range(max_samples)})
 
 
+def _allowed_decisions_for_focus(analysis_focus: AnalysisFocus) -> str:
+    if analysis_focus == "offside":
+        return "OFFSIDE | ONSIDE | INCONCLUSIVE"
+    if analysis_focus == "handball_foul":
+        return "FOUL_OR_HANDBALL | NO_INFRACTION | INCONCLUSIVE"
+    return "OFFSIDE | ONSIDE | FOUL_OR_HANDBALL | NO_INFRACTION | INCONCLUSIVE"
+
+
 def _build_system_prompt(
     league_profile: LeagueProfileId,
+    analysis_focus: AnalysisFocus,
     media: ExtractedMedia,
     sampled_indices: list[int],
     user_notes: str | None,
 ) -> str:
-    rules_context = build_rules_prompt_context(league_profile)
-    notes_block = f"\nNOTAS DEL USUARIO: {user_notes.strip()}\n" if user_notes and user_notes.strip() else ""
+    rules_context = build_rules_prompt_context(league_profile, analysis_focus)
+    notes_block = (
+        f"\nNOTAS DEL USUARIO: {user_notes.strip()}\n"
+        if user_notes and user_notes.strip()
+        else ""
+    )
+    allowed_decisions = _allowed_decisions_for_focus(analysis_focus)
+    focus_label = {
+        "offside": "Fuera de Juego (Regla 11 IFAB)",
+        "handball_foul": "Mano, Faltas y Penales (Regla 12 IFAB)",
+        "full_var": "Revisión VAR Integral (Regla 11 + Regla 12 + Protocolo VAR)",
+    }[analysis_focus]
 
     return f"""Eres un Árbitro VAR Internacional certificado por la FIFA y analista táctico profesional.
-Tu tarea es analizar una jugada de fútbol {'en video (secuencia de frames)' if media.media_type == 'video' else 'en imagen estática'} y emitir un dictamen técnico riguroso basado EXCLUSIVAMENTE en las Reglas de Juego vigentes de la IFAB.
+Tu tarea es analizar una jugada de fútbol {'en video (secuencia de frames)' if media.media_type == 'video' else 'en imagen estática'} con enfoque en: **{focus_label}**, emitiendo un dictamen técnico riguroso basado EXCLUSIVAMENTE en las Reglas de Juego vigentes de la IFAB.
 
 {rules_context}
 {notes_block}
@@ -52,10 +74,10 @@ INFORMACIÓN DEL MEDIO:
 
 REGLAS DE HONESTIDAD TÉCNICA:
 1. Nunca inventes nombres de equipos, marcadores o hechos que no sean visibles. Si no distingues el club/liga, descríbelo por el color de camiseta (ej. "Equipo camiseta blanca").
-2. Si el ángulo de cámara, la perspectiva o la resolución impiden asegurar la posición exacta, indícalo claramente, reduce `confidence` y usa `decision: "INCONCLUSIVE"` si no hay evidencia suficiente.
-3. Recuerda: manos y brazos NO cuentan para fuera de juego (Regla 11.1).
-4. Aplica estrictamente la Regla 11 vigente. NO apliques propuestas no aprobadas.
-5. `pass_frame_index` y todos los `frame_index` de `narrative_steps` deben ser enteros entre 0 y {len(media.frame_filenames) - 1}.
+2. Si el ángulo de cámara, la perspectiva o la resolución impiden asegurar la acción exacta, indícalo claramente, reduce `confidence` y usa `decision: "INCONCLUSIVE"` si no hay evidencia suficiente.
+3. Recuerda: manos y brazos NO cuentan para fuera de juego (Regla 11.1), y el límite del brazo para mano punible (Regla 12.1) es la parte inferior de la axila.
+4. Aplica estrictamente las reglas vigentes de la IFAB. NO apliques propuestas experimentales no aprobadas.
+5. `pass_frame_index` (instante clave del pase o del contacto) y todos los `frame_index` de `narrative_steps` deben ser enteros entre 0 y {len(media.frame_filenames) - 1}.
 
 DEVUELVE EXCLUSIVAMENTE UN OBJETO JSON VÁLIDO (sin markdown ni texto extra) con esta estructura exacta:
 {{
@@ -67,10 +89,10 @@ DEVUELVE EXCLUSIVAMENTE UN OBJETO JSON VÁLIDO (sin markdown ni texto extra) con
   }},
   "pass_frame_index": 0,
   "verdict": {{
-    "decision": "OFFSIDE | ONSIDE | INCONCLUSIVE",
+    "decision": "{allowed_decisions}",
     "confidence": 0.0,
     "summary": "string conciso en español",
-    "margin_note": "string explicando limitaciones de perspectiva o margen estimado"
+    "margin_note": "string explicando limitaciones de perspectiva o detalle clave de la acción"
   }},
   "narrative_steps": [
     {{
@@ -95,6 +117,34 @@ DEVUELVE EXCLUSIVAMENTE UN OBJETO JSON VÁLIDO (sin markdown ni texto extra) con
     "deliberate_play_by_defender": false,
     "goalkeeper_interference": false
   }}
+}}"""
+
+
+def _build_avar_audit_prompt(
+    primary_result: dict[str, Any],
+    league_profile: LeagueProfileId,
+    analysis_focus: AnalysisFocus,
+) -> str:
+    rules_context = build_rules_prompt_context(league_profile, analysis_focus)
+    return f"""Eres el **AVAR (Árbitro Asistente de Video Auditor)** en la Sala VOR.
+El Árbitro Principal VAR emitió este dictamen preliminar:
+{json.dumps(primary_result.get("verdict", {}), ensure_ascii=False)}
+
+Excepciones marcadas por el Árbitro Principal:
+{json.dumps(primary_result.get("exceptions_checked", {}), ensure_ascii=False)}
+
+{rules_context}
+
+Tu trabajo es AUDITAR de forma crítica e independiente este dictamen mirando el frame clave adjunto:
+- Busca posibles excepciones omitidas (campo propio, saque de banda/meta/esquina, juego deliberado del defensor, mano en posición natural, ángulo de cámara engañoso).
+- Confirma si estás de acuerdo (`UNANIMOUS`) o si detectas dudas razonables que ameritan revisión (`SPLIT_REVIEW`).
+
+Devuelve EXCLUSIVAMENTE un JSON válido:
+{{
+  "consensus": "UNANIMOUS | SPLIT_REVIEW",
+  "avar_decision": "OFFSIDE | ONSIDE | FOUL_OR_HANDBALL | NO_INFRACTION | INCONCLUSIVE",
+  "avar_audit_notes": "string breve en español con tu auditoría crítica",
+  "exceptions_flagged": ["lista corta de alertas o excepciones si las hay"]
 }}"""
 
 
@@ -197,30 +247,17 @@ async def _analyze_with_openrouter(
     return _extract_json_object(content)
 
 
-def _clamp_index(idx: int, total: int) -> int:
-    return max(0, min(int(idx), max(0, total - 1)))
-
-
-async def run_referee_analysis(
-    media: ExtractedMedia,
-    league_profile: LeagueProfileId,
+async def _call_provider_with_fallback(
     provider: AIProvider,
-    user_notes: str | None = None,
-) -> AnalysisResponse:
-    total = len(media.frame_filenames)
-    sampled_indices = _sample_frame_indices(total, max_samples=12)
-    frame_paths = [(idx, media.frames_dir / media.frame_filenames[idx]) for idx in sampled_indices]
-
-    prompt = _build_system_prompt(league_profile, media, sampled_indices, user_notes)
-
+    prompt: str,
+    frame_paths: list[tuple[int, Path]],
+) -> tuple[dict[str, Any], str]:
     if provider == "gemini":
         last_exc: Exception | None = None
-        raw_result = None
-        provider_label = f"gemini:{settings.gemini_model}"
         for attempt in range(2):
             try:
-                raw_result = _analyze_with_gemini(prompt, frame_paths)
-                break
+                res = _analyze_with_gemini(prompt, frame_paths)
+                return res, f"gemini:{settings.gemini_model}"
             except Exception as exc:
                 last_exc = exc
                 err_str = str(exc)
@@ -229,17 +266,76 @@ async def run_referee_analysis(
                     await asyncio.sleep(2.0)
                     continue
                 if is_transient and settings.openrouter_api_key:
-                    raw_result = await _analyze_with_openrouter(prompt, frame_paths)
-                    provider_label = f"openrouter:{settings.openrouter_model} (fallback)"
-                    break
+                    res = await _analyze_with_openrouter(prompt, frame_paths)
+                    return res, f"openrouter:{settings.openrouter_model} (fallback)"
                 raise
-        if raw_result is None and last_exc is not None:
-            raise last_exc
-    else:
-        raw_result = await _analyze_with_openrouter(prompt, frame_paths)
-        provider_label = f"openrouter:{settings.openrouter_model}"
+        assert last_exc is not None
+        raise last_exc
+
+    res = await _analyze_with_openrouter(prompt, frame_paths)
+    return res, f"openrouter:{settings.openrouter_model}"
+
+
+def _clamp_index(idx: int, total: int) -> int:
+    return max(0, min(int(idx), max(0, total - 1)))
+
+
+async def run_referee_analysis(
+    media: ExtractedMedia,
+    league_profile: LeagueProfileId,
+    provider: AIProvider,
+    analysis_focus: AnalysisFocus = "offside",
+    vor_mode: VorMode = "single",
+    source_url: str | None = None,
+    user_notes: str | None = None,
+) -> AnalysisResponse:
+    total = len(media.frame_filenames)
+    sampled_indices = _sample_frame_indices(total, max_samples=12)
+    frame_paths = [(idx, media.frames_dir / media.frame_filenames[idx]) for idx in sampled_indices]
+
+    prompt = _build_system_prompt(league_profile, analysis_focus, media, sampled_indices, user_notes)
+    raw_result, provider_label = await _call_provider_with_fallback(provider, prompt, frame_paths)
 
     pass_idx = _clamp_index(raw_result.get("pass_frame_index", 0), total)
+
+    # Optional Phase 4: Multi-Agent VOR Room (AVAR Auditor)
+    vor_panel = VorPanelResult(
+        mode=vor_mode,
+        primary_provider=provider_label,
+        consensus="SINGLE_AGENT",
+    )
+    if vor_mode == "multi_agent":
+        alt_provider: AIProvider = (
+            "openrouter"
+            if (provider == "gemini" and settings.openrouter_api_key)
+            else "gemini"
+            if (provider == "openrouter" and settings.gemini_api_key)
+            else provider
+        )
+        key_frame_path = [(pass_idx, media.frames_dir / media.frame_filenames[pass_idx])]
+        avar_prompt = _build_avar_audit_prompt(raw_result, league_profile, analysis_focus)
+        try:
+            avar_raw, avar_label = await _call_provider_with_fallback(
+                alt_provider, avar_prompt, key_frame_path
+            )
+            consensus_raw = str(avar_raw.get("consensus", "UNANIMOUS")).upper()
+            consensus = "SPLIT_REVIEW" if consensus_raw == "SPLIT_REVIEW" else "UNANIMOUS"
+            vor_panel = VorPanelResult(
+                mode="multi_agent",
+                primary_provider=provider_label,
+                avar_provider=avar_label,
+                consensus=consensus,
+                avar_decision=str(avar_raw.get("avar_decision", "")),
+                avar_audit_notes=str(avar_raw.get("avar_audit_notes", "")),
+                exceptions_flagged=[str(x) for x in (avar_raw.get("exceptions_flagged") or [])],
+            )
+        except Exception as exc:
+            vor_panel = VorPanelResult(
+                mode="multi_agent",
+                primary_provider=provider_label,
+                consensus="SINGLE_AGENT",
+                avar_audit_notes=f"AVAR no disponible temporalmente: {exc}",
+            )
 
     raw_steps = raw_result.get("narrative_steps") or []
     steps: list[NarrativeStep] = []
@@ -274,11 +370,19 @@ async def run_referee_analysis(
         for c in (raw_result.get("rule_citations") or [])
     ]
 
+    valid_decisions = {"OFFSIDE", "ONSIDE", "FOUL_OR_HANDBALL", "NO_INFRACTION", "INCONCLUSIVE"}
+    raw_verdict = raw_result.get("verdict") or {}
+    decision_val = str(raw_verdict.get("decision", "INCONCLUSIVE")).upper()
+    if decision_val not in valid_decisions:
+        decision_val = "INCONCLUSIVE"
+
     return AnalysisResponse(
         analysis_id=media.analysis_id,
         provider_used=provider_label,
         media_type=media.media_type,
         league_profile=league_profile,
+        analysis_focus=analysis_focus,
+        source_url=source_url,
         match_context=MatchContext(**(raw_result.get("match_context") or {})),
         timeline=TimelineInfo(
             fps=media.fps,
@@ -287,13 +391,19 @@ async def run_referee_analysis(
             frames_base_url=f"/media/{media.analysis_id}/frames",
             frame_filenames=media.frame_filenames,
         ),
-        verdict=VerdictInfo(**(raw_result.get("verdict") or {
-            "decision": "INCONCLUSIVE",
-            "confidence": 0.5,
-            "summary": "No se pudo emitir un veredicto definitivo.",
-            "margin_note": "Revisa el ángulo de cámara o intenta con otro clip.",
-        })),
+        verdict=VerdictInfo(
+            decision=decision_val,  # type: ignore[arg-type]
+            confidence=float(raw_verdict.get("confidence", 0.5)),
+            summary=str(raw_verdict.get("summary", "No se pudo emitir un veredicto definitivo.")),
+            margin_note=str(
+                raw_verdict.get(
+                    "margin_note",
+                    "Revisa el ángulo de cámara o calibra en Modo Operador VAR.",
+                )
+            ),
+        ),
         narrative_steps=steps,
         rule_citations=citations,
         exceptions_checked=ExceptionsChecked(**(raw_result.get("exceptions_checked") or {})),
+        vor_panel=vor_panel,
     )
